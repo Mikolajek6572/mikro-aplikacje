@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-log.txt
+# kopie robione przez zbuduj.mjs
+startax/*/Btn.qml
+startax/*/Line3.qml
+startax/*/icon.png
+startax/*/startax-app.json
+startax/kalkulator/licz.js
+!startax/wspolne/*

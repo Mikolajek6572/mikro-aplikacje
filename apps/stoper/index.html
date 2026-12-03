@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Stoper i minutnik</title>
+<link rel="stylesheet" href="../wspolne.css">
+<style>
+  body { display: flex; flex-direction: column; transition: background .2s; }
+  body.ring { animation: ring .6s steps(2) infinite; }
+  @keyframes ring { 50% { background: #5a1414; } }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button.on { background: var(--green); color: #04150e; border-color: var(--green); font-weight: 700; }
+  .page { flex: 1; display: none; flex-direction: column; align-items: center; padding: 24px; gap: 18px; min-height: 0; }
+  .page.on { display: flex; }
+  .big { font-size: clamp(48px, 12vw, 110px); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .big small { font-size: .45em; color: var(--dim); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .row button { min-width: 120px; font-size: 17px; padding: 12px 18px; }
+  #laps { width: min(520px, 100%); flex: 1; overflow: auto; }
+  .lap { display: flex; padding: 8px 12px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .lap.best { color: var(--green); }
+  .lap.worst { color: var(--red); }
+  .ringwrap { position: relative; width: min(340px, 60vw); aspect-ratio: 1; }
+  .ringwrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ringwrap .t { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(36px, 7vw, 64px); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .set { display: flex; gap: 14px; align-items: center; }
+  .set div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .set b { font-size: 34px; font-variant-numeric: tabular-nums; min-width: 64px; text-align: center; }
+  .set button { width: 56px; padding: 4px; }
+  .presets button { min-width: 0; font-size: 14px; padding: 7px 12px; }
+</style>
+</head>
+<body>
+<div class="top"><h1><b>Stoper</b> i <i>minutnik</i></h1><span class="grow"></span>
+  <div class="tabs"><button class="on" data-p="sw">⏱ Stoper</button><button data-p="tm">⏲ Minutnik</button></div></div>
+<div class="line3"><span></span><span></span><span></span></div>
+
+<section class="page on" id="sw">
+  <div class="big" id="swT">00:00<small>,00</small></div>
+  <div class="row"><button class="primary" id="swGo">Start</button><button id="swLap" disabled>Międzyczas</button><button class="danger" id="swReset">Zeruj</button></div>
+  <div id="laps"></div>
+</section>
+
+<section class="page" id="tm">
+  <div class="ringwrap">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#1d5440" stroke-width="6"/>
+      <circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="#3ddc84" stroke-width="6" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="0"/></svg>
+    <div class="t" id="tmT">05:00</div>
+  </div>
+  <div class="set" id="set">
+    <div><button data-d="60">▲</button><b id="mm">05</b><button data-d="-60">▼</button><small>minuty</small></div>
+    <b>:</b>
+    <div><button data-d="5">▲</button><b id="ss">00</b><button data-d="-5">▼</button><small>sekundy</small></div>
+  </div>
+  <div class="row presets"><button data-s="60">1 min</button><button data-s="180">3 min</button><button data-s="300">5 min</button><button data-s="600">10 min</button><button data-s="900">15 min</button><button data-s="1500">25 min</button></div>
+  <div class="row"><button class="primary" id="tmGo">Start</button><button class="danger" id="tmReset">Od nowa</button></div>
+</section>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const pad = (n) => String(n).padStart(2, '0');
+function fmt(ms, cs) {
+  const t = Math.max(0, ms);
+  const h = Math.floor(t / 3600000), m = Math.floor(t / 60000) % 60, s = Math.floor(t / 1000) % 60;
+  const head = (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s);
+  return cs ? head + '<small>,' + pad(Math.floor(t / 10) % 100) + '</small>' : head;
+}
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('on', p.id === b.dataset.p));
+});
+
+/* ---- stoper ---- */
+let swStart = 0, swAcc = 0, swRun = false, laps = [], lastLap = 0;
+const swNow = () => swAcc + (swRun ? performance.now() - swStart : 0);
+$('#swGo').onclick = () => {
+  if (swRun) { swAcc = swNow(); swRun = false; } else { swStart = performance.now(); swRun = true; }
+  $('#swGo').textContent = swRun ? 'Stop' : (swAcc ? 'Wznów' : 'Start');
+  $('#swLap').disabled = !swRun;
+};
+$('#swLap').onclick = () => { const t = swNow(); laps.unshift({ total: t, lap: t - lastLap }); lastLap = t; renderLaps(); };
+$('#swReset').onclick = () => { swRun = false; swAcc = 0; laps = []; lastLap = 0; $('#swGo').textContent = 'Start'; $('#swLap').disabled = true; renderLaps(); };
+function renderLaps() {
+  const vals = laps.map((l) => l.lap);
+  const best = laps.length > 1 ? Math.min(...vals) : -1, worst = laps.length > 1 ? Math.max(...vals) : -1;
+  $('#laps').innerHTML = laps.map((l, i) => `<div class="lap ${l.lap === best ? 'best' : l.lap === worst ? 'worst' : ''}"><span>Okrążenie ${laps.length - i}</span><span class="grow"></span><span>${fmt(l.lap, true).replace(/<\/?small>/g, '')}</span><span style="width:110px;text-align:right;color:var(--dim)">${fmt(l.total, true).replace(/<\/?small>/g, '')}</span></div>`).join('');
+}
+
+/* ---- minutnik ---- */
+let tmSet = 300, tmLeft = 300000, tmEnd = 0, tmRun = false, ringing = false, audio = null, beepT = null;
+function showSet() { $('#mm').textContent = pad(Math.floor(tmSet / 60)); $('#ss').textContent = pad(tmSet % 60); }
+function setTo(s) { if (tmRun) return; tmSet = Math.max(5, Math.min(99 * 60 + 55, s)); tmLeft = tmSet * 1000; showSet(); }
+document.querySelectorAll('#set button').forEach((b) => b.onclick = () => setTo(tmSet + Number(b.dataset.d)));
+document.querySelectorAll('.presets button').forEach((b) => b.onclick = () => setTo(Number(b.dataset.s)));
+$('#tmGo').onclick = () => {
+  if (ringing) return stopRing();
+  if (tmRun) { tmLeft = tmEnd - performance.now(); tmRun = false; } else { if (tmLeft <= 0) tmLeft = tmSet * 1000; tmEnd = performance.now() + tmLeft; tmRun = true; }
+  $('#tmGo').textContent = tmRun ? 'Pauza' : 'Start';
+  $('#set').style.opacity = tmRun ? .35 : 1;
+};
+$('#tmReset').onclick = () => { stopRing(); tmRun = false; tmLeft = tmSet * 1000; $('#tmGo').textContent = 'Start'; $('#set').style.opacity = 1; };
+function beep() {
+  try {
+    audio = audio || new AudioContext();
+    [0, .25, .5].forEach((d) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+      g.gain.setValueAtTime(.25, audio.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d + .2);
+      o.start(audio.currentTime + d); o.stop(audio.currentTime + d + .22);
+    });
+  } catch (e) { /* bez dzwieku */ }
+}
+function ring() { ringing = true; document.body.classList.add('ring'); $('#tmGo').textContent = 'Wyłącz dzwonek'; beep(); beepT = setInterval(beep, 1500); }
+function stopRing() { if (!ringing) return; ringing = false; clearInterval(beepT); document.body.classList.remove('ring'); tmLeft = tmSet * 1000; $('#tmGo').textContent = 'Start'; $('#set').style.opacity = 1; }
+
+function frame() {
+  $('#swT').innerHTML = fmt(swNow(), true);
+  if (tmRun) {
+    tmLeft = tmEnd - performance.now();
+    if (tmLeft <= 0) { tmLeft = 0; tmRun = false; ring(); }
+  }
+  $('#tmT').textContent = fmt(Math.ceil(tmLeft / 1000) * 1000, false);
+  $('#arc').style.strokeDashoffset = String(282.74 * (1 - tmLeft / (tmSet * 1000)));
+  $('#arc').style.stroke = tmLeft < 10000 && (tmRun || ringing) ? '#ff5a5a' : '#3ddc84';
+  requestAnimationFrame(frame);
+}
+showSet();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

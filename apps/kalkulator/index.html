@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Kalkulator</title>
+<link rel="stylesheet" href="../wspolne.css">
+<script src="licz.js"></script>
+<style>
+  body { display: flex; flex-direction: column; }
+  .wrap { flex: 1; display: flex; min-height: 0; }
+  .calc { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 12px; min-width: 0; }
+  .screen { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; text-align: right; }
+  #expr { font-size: 22px; color: var(--dim); min-height: 32px; word-break: break-all; user-select: text; }
+  #res { font-size: 46px; font-weight: 700; color: var(--mint); min-height: 60px; word-break: break-all; user-select: text; }
+  #res.err { color: var(--red); font-size: 24px; }
+  .keys { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; min-height: 0; }
+  .keys button { font-size: 22px; border-radius: 12px; min-height: 50px; }
+  .keys .op { color: var(--mint); }
+  .keys .fn { color: var(--dim); }
+  .keys .c { color: var(--red); }
+  aside { width: 260px; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+  aside h3 { margin: 14px 16px 6px; font-size: 14px; color: var(--dim); font-weight: 600; display: flex; }
+  #hist { flex: 1; overflow: auto; padding: 0 8px 8px; }
+  .h { padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: right; }
+  .h:hover { background: var(--bg2); }
+  .h small { display: block; color: var(--dim); word-break: break-all; }
+  .h b { color: var(--mint); font-size: 18px; }
+  @media (max-width: 620px) { aside { display: none; } }
+</style>
+</head>
+<body>
+<div class="top"><h1><b>Kalkulator</b></h1></div>
+<div class="line3"><span></span><span></span><span></span></div>
+<div class="wrap">
+  <div class="calc">
+    <div class="screen"><div id="expr"></div><div id="res">0</div></div>
+    <div class="keys" id="keys"></div>
+  </div>
+  <aside><h3>Historia<span class="grow"></span><button class="ghost" id="clr" style="padding:0 4px;font-size:13px">Wyczyść</button></h3><div id="hist"></div></aside>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const KEYS = [
+  ['C', 'c'], ['(', 'fn'], [')', 'fn'], ['%', 'fn'], ['⌫', 'c'],
+  ['7'], ['8'], ['9'], ['÷', 'op'], ['√', 'op'],
+  ['4'], ['5'], ['6'], ['×', 'op'], ['^', 'op'],
+  ['1'], ['2'], ['3'], ['−', 'op'], ['±', 'fn'],
+  ['0'], [','], ['00'], ['+', 'op'], ['=', 'primary']
+];
+let expr = '';
+let justDone = false;
+let hist = [];
+try { hist = JSON.parse(localStorage.getItem('mikro-kalkulator') || '[]'); } catch (e) { hist = []; }
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+$('#keys').innerHTML = KEYS.map(([k, c]) => `<button class="${c || ''}" data-k="${k}">${k}</button>`).join('');
+document.querySelectorAll('#keys button').forEach((b) => b.onclick = () => press(b.dataset.k));
+
+function preview() {
+  $('#expr').textContent = expr;
+  const r = $('#res');
+  r.classList.remove('err');
+  if (!expr) { r.textContent = '0'; return; }
+  try { r.textContent = format(evaluate(expr)); } catch (e) { r.textContent = '…'; }
+}
+function press(k) {
+  if (k === 'C') { expr = ''; justDone = false; return preview(); }
+  if (k === '⌫') { expr = expr.slice(0, -1); justDone = false; return preview(); }
+  if (k === '=') return done();
+  if (k === '±') {
+    // zmiana znaku ostatniej liczby
+    const m = expr.match(/(.*?)(−?)([0-9,]+%?)$/);
+    if (m) expr = m[1] + (m[2] ? '' : '−') + m[3];
+    return preview();
+  }
+  // po wyniku: cyfra zaczyna od nowa, dzialanie liczy dalej z wyniku
+  if (justDone && /[0-9,(√]/.test(k)) expr = '';
+  justDone = false;
+  expr += k;
+  preview();
+}
+function done() {
+  if (!expr) return;
+  try {
+    const v = evaluate(expr);
+    const out = format(v);
+    hist.unshift({ e: expr, r: out });
+    hist = hist.slice(0, 50);
+    localStorage.setItem('mikro-kalkulator', JSON.stringify(hist));
+    $('#expr').textContent = expr + ' =';
+    $('#res').textContent = out;
+    expr = out.replace(/\s/g, '').replace(/^-/, '−');
+    justDone = true;
+    renderHist();
+  } catch (e) {
+    $('#res').textContent = String(e);
+    $('#res').classList.add('err');
+  }
+}
+function renderHist() {
+  $('#hist').innerHTML = hist.length ? hist.map((h, i) => `<div class="h" data-i="${i}"><small>${esc(h.e)} =</small><b>${esc(h.r)}</b></div>`).join('') : '<div class="empty">Tu pojawią się wyniki</div>';
+  document.querySelectorAll('.h').forEach((el) => el.onclick = () => { expr = hist[el.dataset.i].r.replace(/\s/g, '').replace(/^-/, '−'); justDone = true; preview(); });
+}
+$('#clr').onclick = () => { hist = []; localStorage.removeItem('mikro-kalkulator'); renderHist(); };
+document.addEventListener('keydown', (e) => {
+  const map = { '*': '×', '/': '÷', '-': '−', '.': ',', Enter: '=', '=': '=', Backspace: '⌫', Escape: 'C', Delete: 'C' };
+  const k = map[e.key] || e.key;
+  if (/^[0-9+()%^,]$/.test(k) || ['×', '÷', '−', '=', '⌫', 'C'].includes(k)) { e.preventDefault(); press(k); }
+});
+renderHist();
+preview();
+</script>
+</body>
+</html>

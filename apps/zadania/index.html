@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Lista zadań</title>
+<link rel="stylesheet" href="../wspolne.css">
+<style>
+  body { display: flex; flex-direction: column; }
+  .box { width: min(720px, 100%); margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; }
+  .add { display: flex; gap: 8px; }
+  .add input { flex: 1; font-size: 17px; }
+  .prog { height: 10px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .prog div { height: 100%; background: linear-gradient(90deg, var(--green), var(--mint)); width: 0; transition: width .3s; }
+  .info { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 13.5px; flex-wrap: wrap; }
+  .filt button { padding: 5px 12px; font-size: 13.5px; }
+  .filt button.on { border-color: var(--mint); color: var(--mint); }
+  #list { flex: 1; overflow: auto; }
+  .task { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--panel); }
+  .task.new { animation: pop .25s ease-out; }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } }
+  .task.done span.txt { text-decoration: line-through; color: var(--dim); }
+  .task .txt { flex: 1; word-break: break-word; user-select: text; }
+  .chk { width: 26px; height: 26px; border-radius: 8px; padding: 0; border: 2px solid var(--green); background: transparent; flex: none; font-weight: 700; color: #04150e; }
+  .done .chk { background: var(--green); }
+  .star { background: transparent; border: 0; font-size: 19px; padding: 2px 6px; color: #3d6b58; }
+  .star.on { color: var(--red); }
+  .x { background: transparent; border: 0; color: var(--dim); font-size: 18px; padding: 2px 8px; }
+  .x:hover { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="top"><h1><b>Lista</b> zadań</h1></div>
+<div class="line3"><span></span><span></span><span></span></div>
+<div class="box">
+  <form class="add" id="f"><input id="t" placeholder="Co masz do zrobienia?" maxlength="200" autofocus><button class="primary">Dodaj</button></form>
+  <div class="prog"><div id="bar"></div></div>
+  <div class="info"><span id="cnt"></span><span class="grow"></span>
+    <span class="filt"><button data-f="all" class="on">Wszystkie</button> <button data-f="todo">Do zrobienia</button> <button data-f="done">Zrobione</button></span>
+    <button class="danger" id="clean" style="padding:5px 12px;font-size:13.5px">Usuń zrobione</button></div>
+  <div id="list"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const KEY = 'mikro-zadania';
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { tasks = []; }
+let filter = 'all';
+let fresh = null; // tylko nowe zadanie wjezdza z animacja
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const save = () => localStorage.setItem(KEY, JSON.stringify(tasks));
+function render() {
+  const list = tasks.filter((t) => filter === 'all' || (filter === 'done') === t.done)
+    .sort((a, b) => (a.done - b.done) || (b.star - a.star) || (a.at - b.at));
+  $('#list').innerHTML = list.length ? list.map((t) => `<div class="task ${t.done ? 'done' : ''} ${t.id === fresh ? 'new' : ''}" data-id="${t.id}">
+    <button class="chk" title="Zrobione">${t.done ? '✓' : ''}</button><span class="txt">${esc(t.text)}</span>
+    <button class="star ${t.star ? 'on' : ''}" title="Ważne">★</button><button class="x" title="Usuń">✕</button></div>`).join('')
+    : `<div class="empty">${filter === 'done' ? 'Nic jeszcze nie zrobione' : filter === 'todo' && tasks.length ? 'Wszystko zrobione! 🎉' : 'Brak zadań – dopisz coś na górze'}</div>`;
+  fresh = null;
+  const done = tasks.filter((t) => t.done).length;
+  $('#cnt').textContent = tasks.length ? `Zrobione ${done} z ${tasks.length}` : '';
+  $('#bar').style.width = tasks.length ? (100 * done / tasks.length) + '%' : '0';
+  document.querySelectorAll('.task').forEach((el) => {
+    const t = tasks.find((x) => x.id === el.dataset.id);
+    el.querySelector('.chk').onclick = () => { t.done = !t.done; save(); render(); };
+    el.querySelector('.star').onclick = () => { t.star = t.star ? 0 : 1; save(); render(); };
+    el.querySelector('.x').onclick = () => { tasks = tasks.filter((x) => x !== t); save(); render(); };
+  });
+}
+$('#f').onsubmit = (e) => {
+  e.preventDefault();
+  const text = $('#t').value.trim();
+  if (!text) return;
+  fresh = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  tasks.push({ id: fresh, text, done: false, star: 0, at: Date.now() });
+  $('#t').value = ''; save(); render();
+};
+document.querySelectorAll('.filt button').forEach((b) => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll('.filt button').forEach((x) => x.classList.toggle('on', x === b)); render();
+});
+$('#clean').onclick = () => {
+  const n = tasks.filter((t) => t.done).length;
+  if (!n || !confirm(`Usunąć ${n} zrobionych zadań?`)) return;
+  tasks = tasks.filter((t) => !t.done); save(); render();
+};
+render();
+</script>
+</body>
+</html>

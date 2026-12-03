@@ -1,0 +1,19 @@
+{
+  "name": "mikro-aplikacje",
+  "productName": "MikroAplikacje",
+  "version": "1.0.0",
+  "description": "MikroAplikacje - MikroStudios: Notatnik, Kalkulator, Stoper i minutnik, Lista zadan (Windows, Linux, Startax)",
+  "main": "main.js",
+  "author": "MikroStudios",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "node zbuduj.mjs",
+    "wydanie": "node wydanie.mjs"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "^24.13.3"
+  }
+}
