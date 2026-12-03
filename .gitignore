@@ -8,3 +8,5 @@ startax/*/icon.png
 startax/*/startax-app.json
 startax/kalkulator/licz.js
 !startax/wspolne/*
+!startax/youtube/icon.png
+!startax/youtube/startax-app.json

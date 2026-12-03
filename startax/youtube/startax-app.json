@@ -1,0 +1,1 @@
+{"id":"youtube","name":"YouTube","url":"https://m.youtube.com","patterns":"https?://*.youtube.com/*,https?://youtube.com/*,https?://youtu.be/*,https?://accounts.google.com/*,https?://*.google.com/*","web":"index.html","main":"main.qml","icon":"icon.png"}

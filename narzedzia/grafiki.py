@@ -54,13 +54,22 @@ def glyph(d, app, x, y, z):
                 d.line([(x + .21 * z, y + (yy + .07) * z), (x + .245 * z, y + (yy + .11) * z), (x + .3 * z, y + (yy + .025) * z)], fill=DARK, width=w, joint='curve')
             R(.4, yy + .045, .82 if i != 1 else .7, yy + .095, radius=int(z * .025), fill=(90, 150, 125) if i < 2 else TEXT)
         d.text((x + .82 * z, y + .78 * z), '★', fill=RED, anchor='mm', font=ImageFont.truetype(FONT_SYM, int(z * .16)))
+    elif app == 'youtube':
+        # ekran z przyciskiem odtwarzania (wlasny znak Startax, bez logo YouTube)
+        R(.12, .2, .88, .72, radius=int(z * .07), fill=TEXT)
+        R(.17, .25, .83, .67, radius=int(z * .05), fill=DARK)
+        cx, cy, r = x + .5 * z, y + .46 * z, .15 * z
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=GREEN)
+        d.polygon([(cx - r * .35, cy - r * .5), (cx - r * .35, cy + r * .5), (cx + r * .55, cy)], fill=DARK)
+        R(.3, .78, .7, .83, radius=int(z * .025), fill=MINT)
+        R(.3, .78, .45, .83, radius=int(z * .025), fill=RED)
 
 
 FONT_B = 'C:/Windows/Fonts/segoeuib.ttf'
 FONT_R = 'C:/Windows/Fonts/segoeui.ttf'
 FONT_SYM = 'C:/Windows/Fonts/seguisym.ttf'
 
-APPS = [('notatnik', 'Notatnik'), ('kalkulator', 'Kalkulator'), ('stoper', 'Stoper i minutnik'), ('zadania', 'Lista zadań')]
+APPS = [('notatnik', 'Notatnik'), ('kalkulator', 'Kalkulator'), ('stoper', 'Stoper i minutnik'), ('zadania', 'Lista zadań'), ('youtube', 'YouTube')]
 
 
 def icon(app):
@@ -92,10 +101,11 @@ def cover(app, title):
     size = 150 if len(title) < 12 else 112
     d.text((tx, h * .4), title, fill=TEXT, font=ImageFont.truetype(FONT_B, size * 2 // 2 * 1), anchor='ls')
     d.text((tx, h * .52), 'MikroAplikacje', fill=MINT, font=ImageFont.truetype(FONT_B, 64), anchor='ls')
-    for i, (p, c) in enumerate([('Windows', (90, 160, 255)), ('Linux', (255, 201, 60)), ('Startax', GREEN)]):
+    plats = [('Startax', GREEN)] if app == 'youtube' else [('Windows', (90, 160, 255)), ('Linux', (255, 201, 60)), ('Startax', GREEN)]
+    for i, (p, c) in enumerate(plats):
         f = ImageFont.truetype(FONT_B, 46)
         bw = d.textlength(p, font=f) + 60
-        x0 = tx + sum(d.textlength(q, font=f) + 80 for q in ['Windows', 'Linux', 'Startax'][:i])
+        x0 = tx + sum(d.textlength(q, font=f) + 80 for q in [n for n, _ in plats][:i])
         d.rounded_rectangle([x0, h * .6, x0 + bw, h * .6 + 80], radius=40, outline=c, width=5)
         d.text((x0 + bw / 2, h * .6 + 40), p, fill=c, font=f, anchor='mm')
     d.rectangle([0, h - 14, w * .45, h], fill=MINT)
@@ -105,7 +115,8 @@ def cover(app, title):
 
 
 for app, title in APPS:
-    out = os.path.join(ROOT, 'apps', app)
+    out = os.path.join(ROOT, 'startax' if app == 'youtube' else 'apps', app)
+    os.makedirs(out, exist_ok=True)
     ic = icon(app)
     ic.save(os.path.join(out, 'icon.png'))
     ic.save(os.path.join(out, 'icon.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
