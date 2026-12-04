@@ -64,12 +64,24 @@ def glyph(d, app, x, y, z):
         R(.3, .78, .7, .83, radius=int(z * .025), fill=MINT)
         R(.3, .78, .45, .83, radius=int(z * .025), fill=RED)
 
+    elif app == 'multiscreens':
+        # dwa tablety: lewy nadaje (mieta), prawy pokazuje (czerwona ramka), strzalka miedzy nimi
+        R(.06, .2, .42, .78, radius=int(z * .05), fill=TEXT)
+        R(.09, .24, .39, .74, radius=int(z * .03), fill=MINT)
+        R(.58, .2, .94, .78, radius=int(z * .05), fill=TEXT)
+        R(.61, .24, .91, .74, radius=int(z * .03), fill=DARK)
+        R(.66, .3, .86, .68, radius=int(z * .02), outline=RED, width=w)
+        d.polygon([(x + .44 * z, y + .44 * z), (x + .52 * z, y + .44 * z), (x + .52 * z, y + .38 * z),
+                   (x + .58 * z, y + .49 * z), (x + .52 * z, y + .6 * z), (x + .52 * z, y + .54 * z),
+                   (x + .44 * z, y + .54 * z)], fill=GREEN)
 
 FONT_B = 'C:/Windows/Fonts/segoeuib.ttf'
 FONT_R = 'C:/Windows/Fonts/segoeui.ttf'
 FONT_SYM = 'C:/Windows/Fonts/seguisym.ttf'
 
-APPS = [('notatnik', 'Notatnik'), ('kalkulator', 'Kalkulator'), ('stoper', 'Stoper i minutnik'), ('zadania', 'Lista zadań'), ('youtube', 'YouTube')]
+APPS = [('notatnik', 'Notatnik'), ('kalkulator', 'Kalkulator'), ('stoper', 'Stoper i minutnik'), ('zadania', 'Lista zadań'), ('youtube', 'YouTube'), ('multiscreens', 'MultiScrEEns')]
+
+TABLET = ('youtube', 'multiscreens')   # tylko na tablet Startax
 
 
 def icon(app):
@@ -101,7 +113,7 @@ def cover(app, title):
     size = 150 if len(title) < 12 else 112
     d.text((tx, h * .4), title, fill=TEXT, font=ImageFont.truetype(FONT_B, size * 2 // 2 * 1), anchor='ls')
     d.text((tx, h * .52), 'MikroAplikacje', fill=MINT, font=ImageFont.truetype(FONT_B, 64), anchor='ls')
-    plats = [('Startax', GREEN)] if app == 'youtube' else [('Windows', (90, 160, 255)), ('Linux', (255, 201, 60)), ('Startax', GREEN)]
+    plats = [('Startax', GREEN)] if app in TABLET else [('Windows', (90, 160, 255)), ('Linux', (255, 201, 60)), ('Startax', GREEN)]
     for i, (p, c) in enumerate(plats):
         f = ImageFont.truetype(FONT_B, 46)
         bw = d.textlength(p, font=f) + 60
@@ -115,7 +127,7 @@ def cover(app, title):
 
 
 for app, title in APPS:
-    out = os.path.join(ROOT, 'startax' if app == 'youtube' else 'apps', app)
+    out = os.path.join(ROOT, 'startax' if app in TABLET else 'apps', app)
     os.makedirs(out, exist_ok=True)
     ic = icon(app)
     ic.save(os.path.join(out, 'icon.png'))

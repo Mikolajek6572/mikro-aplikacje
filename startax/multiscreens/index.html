@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>MultiScrEEns</title>
+<script src="klucz.js"></script>
+<style>
+  :root { --bg:#04140d; --pan:#0d2b20; --pan2:#0f3326; --line:#1d5a43; --mint:#7ff5c8; --green:#2bb673; --red:#ff5a5a; --txt:#e8fff6; --dim:#8fbfa9; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font-family:Ubuntu, sans-serif; overflow:hidden; user-select:none; }
+  .page { position:absolute; top:0; left:0; right:0; bottom:0; display:none; flex-direction:column; align-items:center; overflow:auto; padding:5vmin; gap:3.2vmin; }
+  .page.on { display:flex; }
+  h1 { margin:2vmin 0 0; font-size:8vmin; letter-spacing:.02em; }
+  h1 .e { color:var(--red); }
+  h2 { margin:0; font-size:5.4vmin; }
+  .sub { color:var(--dim); font-size:3.4vmin; text-align:center; max-width:90vmin; line-height:1.35; }
+  .big { width:min(92vw,110vmin); border-radius:4vmin; padding:4.5vmin 5vmin; background:var(--pan); border:.4vmin solid var(--line); text-align:left; color:var(--txt); font:inherit; display:flex; gap:4vmin; align-items:center; }
+  .big:active { background:var(--pan2); border-color:var(--mint); }
+  .big b { display:block; font-size:5vmin; margin-bottom:1vmin; }
+  .big span { color:var(--dim); font-size:3.3vmin; line-height:1.3; }
+  .ico { flex:none; width:16vmin; height:16vmin; border-radius:3vmin; background:var(--pan2); position:relative; }
+  .ico i { position:absolute; border:.7vmin solid var(--mint); border-radius:1.4vmin; }
+  .row { display:flex; gap:2.5vmin; flex-wrap:wrap; justify-content:center; }
+  .pill { border-radius:10vmin; padding:2.6vmin 5vmin; font:inherit; font-size:3.8vmin; background:transparent; color:var(--mint); border:.4vmin solid var(--mint); }
+  .pill.sel { background:var(--mint); color:#03140c; font-weight:bold; }
+  .go { border-radius:10vmin; padding:3.4vmin 9vmin; font:inherit; font-size:4.6vmin; font-weight:bold; border:0; background:var(--green); color:#03140c; }
+  .go:active { filter:brightness(.8); }
+  .go.red { background:transparent; color:var(--red); border:.4vmin solid var(--red); font-weight:normal; }
+  .back { position:absolute; left:4vmin; top:4vmin; font-size:4vmin; color:var(--dim); background:none; border:0; font-family:inherit; }
+  .code { font-size:15vmin; font-weight:bold; letter-spacing:1.5vmin; color:var(--mint); font-family:"Ubuntu Mono", monospace; }
+  .card { width:min(92vw,110vmin); border-radius:4vmin; padding:4vmin; background:var(--pan); border:.4vmin solid var(--line); display:flex; flex-direction:column; align-items:center; gap:2vmin; }
+  .lbl { color:var(--dim); font-size:3.2vmin; }
+  .val { font-size:5vmin; font-weight:bold; }
+  .dot { display:inline-block; width:2.4vmin; height:2.4vmin; border-radius:50%; background:var(--dim); margin-right:1.5vmin; vertical-align:middle; }
+  .dot.ok { background:var(--green); box-shadow:0 0 2vmin var(--green); }
+  .err { color:var(--red); font-size:3.3vmin; text-align:center; max-width:92vmin; }
+  input { width:min(92vw,100vmin); font:inherit; font-size:5.4vmin; padding:3vmin 4vmin; border-radius:3vmin; border:.4vmin solid var(--line); background:var(--pan2); color:var(--txt); text-align:center; letter-spacing:.3vmin; outline:none; }
+  input:focus { border-color:var(--mint); }
+  /* ekran drugiego tabletu */
+  #view { position:absolute; top:0; left:0; right:0; bottom:0; display:none; background:#000; touch-action:none; }
+  #view.on { display:block; }
+  #cv { position:absolute; left:50%; top:50%; image-rendering:auto; }
+  #bar { position:absolute; right:2vmin; top:2vmin; display:flex; gap:1.6vmin; padding:1.6vmin; border-radius:4vmin; background:#e006231a; border:.3vmin solid var(--mint); transition:opacity .25s, transform .25s; }
+  #bar.hide { opacity:0; transform:translateY(-3vmin); pointer-events:none; }
+  #bar button { font:inherit; font-size:3vmin; padding:1.8vmin 3vmin; border-radius:6vmin; border:.3vmin solid var(--mint); background:transparent; color:var(--mint); }
+  #bar button.red { border-color:var(--red); color:var(--red); }
+  #hud { position:absolute; left:2vmin; bottom:2vmin; color:var(--dim); font-size:2.6vmin; background:#c004140d; padding:1vmin 2vmin; border-radius:2vmin; pointer-events:none; }
+  #grab { position:absolute; right:0; top:0; width:9vmin; height:9vmin; }
+  #grab::after { content:""; position:absolute; right:2vmin; top:2vmin; width:3vmin; height:3vmin; border-radius:50%; background:var(--mint); opacity:.5; }
+  #msg { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; color:var(--dim); font-size:4vmin; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<!-- START -->
+<div class="page on" id="p-start">
+  <h1>MultiScr<span class="e">EE</span>ns</h1>
+  <div class="sub">Polacz dwa tablety Startax: drugi pokazuje ekran pierwszego i mozesz nim sterowac palcem.</div>
+  <button class="big" onclick="show('p-send')">
+    <div class="ico"><i style="left:3vmin;top:2.5vmin;width:10vmin;height:11vmin"></i></div>
+    <div><b>Udostepnij ten ekran</b><span>Ten tablet jest glowny. Drugi tablet bedzie go pokazywal.</span></div>
+  </button>
+  <button class="big" onclick="show('p-recv')">
+    <div class="ico"><i style="left:1.5vmin;top:3vmin;width:7vmin;height:10vmin"></i><i style="left:8vmin;top:3vmin;width:7vmin;height:10vmin;border-color:var(--red)"></i></div>
+    <div><b>Ten tablet = drugi ekran</b><span>Pokaz tutaj ekran innego tabletu Startax i steruj nim dotykiem.</span></div>
+  </button>
+  <div class="sub" style="font-size:2.9vmin">Przez WiFi: oba tablety w tej samej sieci (router albo hotspot z jednego z nich) - najszybciej.<br>Przez internet: z dowolnego miejsca, przez serwer Jajferkag.<br>Przez kabel tablet z tabletem sie nie da (brak sterownika USB) - uzyj hotspotu.</div>
+</div>
+
+<!-- NADAWANIE -->
+<div class="page" id="p-send">
+  <button class="back" onclick="show('p-start')">&#8592; Wstecz</button>
+  <h2 style="margin-top:9vmin">Udostepnij ten ekran</h2>
+  <div class="lbl">Polaczenie</div>
+  <div class="row" id="s-mode">
+    <button class="pill sel" data-v="wifi">WiFi</button>
+    <button class="pill" data-v="net">Internet</button>
+  </div>
+  <div class="lbl">Jakosc</div>
+  <div class="row" id="s-q">
+    <button class="pill" data-v="3">Szybko</button>
+    <button class="pill sel" data-v="2">Normalnie</button>
+    <button class="pill" data-v="1">Ostro</button>
+  </div>
+  <div class="sub" style="font-size:2.9vmin">Szybko = najmniej lagu (mniejsza rozdzielczosc). Ostro = pelna rozdzielczosc, potrzebuje dobrego WiFi.</div>
+  <div class="card" id="s-card" style="display:none">
+    <div class="lbl" id="s-how">Na drugim tablecie wpisz:</div>
+    <div class="lbl" id="s-iplbl">Adres</div><div class="val" id="s-ip">-</div>
+    <div class="lbl">Kod</div><div class="code" id="s-code">------</div>
+    <div class="val" style="font-size:3.8vmin"><span class="dot" id="s-dot"></span><span id="s-stat">Czekam na drugi tablet...</span></div>
+  </div>
+  <div class="err" id="s-err"></div>
+  <div class="row">
+    <button class="go" id="s-go" onclick="startSend()">Zacznij udostepniac</button>
+    <button class="go red" id="s-stop" onclick="stopSend()" style="display:none">Zakoncz</button>
+  </div>
+  <div class="sub" style="font-size:2.9vmin">Mozesz wyjsc z tej apki - udostepnianie dziala dalej w tle. Wylaczysz je tutaj.</div>
+</div>
+
+<!-- ODBIOR -->
+<div class="page" id="p-recv">
+  <button class="back" onclick="show('p-start')">&#8592; Wstecz</button>
+  <h2 style="margin-top:9vmin">Ten tablet = drugi ekran</h2>
+  <div class="row" id="r-mode">
+    <button class="pill sel" data-v="wifi">WiFi</button>
+    <button class="pill" data-v="net">Internet</button>
+  </div>
+  <input id="r-ip" placeholder="Adres, np. 192.168.1.20" inputmode="decimal" autocomplete="off">
+  <input id="r-code" placeholder="Kod z pierwszego tabletu" autocomplete="off" autocapitalize="characters">
+  <div class="err" id="r-err"></div>
+  <button class="go" onclick="connect()">Polacz</button>
+  <div class="sub" style="font-size:2.9vmin">Kod i adres widac na pierwszym tablecie w MultiScrEEns &gt; Udostepnij ten ekran.</div>
+</div>
+
+<!-- WIDOK -->
+<div id="view">
+  <canvas id="cv"></canvas>
+  <div id="msg">Lacze...</div>
+  <div id="hud"></div>
+  <div id="grab"></div>
+  <div id="bar" class="hide">
+    <button onclick="setRot(1)">Obroc</button>
+    <button onclick="toggleFlip()">Odwroc</button>
+    <button onclick="toggleSwap()">Kolory</button>
+    <button class="red" onclick="disconnect(true)">Rozlacz</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+var RELAY = 'wss://jajferkag-api.mikolaj1657.workers.dev/ms/ws/';
+var LOCAL = 'http://127.0.0.1:8790';
+var KEY = window.MS_KLUCZ || '';
+var $ = function (id) { return document.getElementById(id); };
+function show(id) {
+  document.querySelectorAll('.page').forEach(function (p) { p.classList.toggle('on', p.id === id); });
+  if (id === 'p-send') pollSend();
+}
+function pills(id, cb) {
+  var box = $(id);
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('.pill'); if (!b) return;
+    box.querySelectorAll('.pill').forEach(function (x) { x.classList.toggle('sel', x === b); });
+    if (cb) cb(b.dataset.v);
+  });
+  return function () { return box.querySelector('.sel').dataset.v; };
+}
+var sendMode = pills('s-mode'), sendQ = pills('s-q');
+var recvMode = pills('r-mode', function (v) { $('r-ip').style.display = v === 'wifi' ? '' : 'none'; saveForm(); });
+
+// ---------------------------------------------------------------- nadawanie (rozmowa z serwer.py na tym tablecie)
+var pollT = null;
+function api(path, cb) {
+  var x = new XMLHttpRequest();
+  x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} cb(x.status, d); };
+  x.onerror = function () { cb(0, null); };
+  x.open('GET', LOCAL + path + (path.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(KEY));
+  x.send();
+}
+function renderSend(st, d) {
+  if (st === 0 || !d) {
+    $('s-err').textContent = KEY ? 'Serwer MultiScrEEns nie odpowiada. Uruchom tablet ponownie (wlaczy go program aktualizacji Startax).'
+                                 : 'Udostepnianie dziala tylko na tablecie Startax.';
+    $('s-card').style.display = 'none'; $('s-go').style.display = ''; $('s-stop').style.display = 'none';
+    return;
+  }
+  if (d.error) { $('s-err').textContent = 'Blad: ' + d.error; return; }
+  $('s-err').textContent = d.err || d.info || '';
+  $('s-card').style.display = d.on ? '' : 'none';
+  $('s-go').style.display = d.on ? 'none' : '';
+  $('s-stop').style.display = d.on ? '' : 'none';
+  if (!d.on) return;
+  var net = d.mode === 'net';
+  $('s-how').textContent = net ? 'Na drugim tablecie wybierz Internet i wpisz kod:' : 'Na drugim tablecie wybierz WiFi i wpisz:';
+  $('s-iplbl').style.display = $('s-ip').style.display = net ? 'none' : '';
+  $('s-ip').textContent = (d.ips && d.ips.length) ? d.ips.join('  lub  ') : 'brak WiFi!';
+  $('s-code').textContent = net ? d.code.slice(0, 4) + '-' + d.code.slice(4) : d.code;
+  $('s-dot').className = 'dot' + (d.viewer ? ' ok' : '');
+  $('s-stat').textContent = d.viewer ? 'Polaczono · ' + d.fps + ' kl/s · ' + d.kb + ' KB/s' : 'Czekam na drugi tablet...';
+}
+function pollSend() {
+  clearTimeout(pollT);
+  if (!$('p-send').classList.contains('on')) return;
+  api('/api/stan', function (st, d) { renderSend(st, d); pollT = setTimeout(pollSend, 1000); });
+}
+function startSend() {
+  $('s-err').textContent = 'Wlaczam...';
+  api('/api/start?tryb=' + sendMode() + '&q=' + sendQ(), function (st, d) { renderSend(st, d); pollSend(); });
+}
+function stopSend() { api('/api/stop', function (st, d) { renderSend(st, d); }); }
+
+// ---------------------------------------------------------------- odbior
+var ws = null, info = null, rot = 0, flip = false, swap = false, wantOpen = false, retry = 0, frameParts = [];
+var cv = $('cv'), ctx = cv.getContext('2d');
+var stats = { n: 0, bytes: 0, t: performance.now(), fps: 0, kb: 0 };
+try {
+  var saved = JSON.parse(localStorage.getItem('ms-odbior') || '{}');
+  if (saved.ip) $('r-ip').value = saved.ip;
+  rot = saved.rot || 0; flip = !!saved.flip;
+  if (saved.mode === 'net') $('r-mode').querySelector('[data-v=net]').click();
+} catch (e) {}
+function saveForm() {
+  try { localStorage.setItem('ms-odbior', JSON.stringify({ ip: $('r-ip').value.trim(), mode: recvMode(), rot: rot, flip: flip })); } catch (e) {}
+}
+function connect() {
+  var mode = recvMode(), code = $('r-code').value.replace(/[\s-]/g, '').toUpperCase(), ip = $('r-ip').value.trim();
+  $('r-err').textContent = '';
+  if (mode === 'wifi' && !/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(ip)) { $('r-err').textContent = 'Wpisz adres z pierwszego tabletu, np. 192.168.1.20'; return; }
+  if (mode === 'wifi' && !/^[0-9]{6}$/.test(code)) { $('r-err').textContent = 'Kod przez WiFi ma 6 cyfr.'; return; }
+  if (mode === 'net' && !/^[A-Z0-9]{8}$/.test(code)) { $('r-err').textContent = 'Kod przez internet ma 8 znakow.'; return; }
+  saveForm();
+  wantOpen = true; retry = 0;
+  $('view').classList.add('on'); $('msg').textContent = 'Lacze...'; $('msg').style.display = '';
+  open1(mode, ip, code);
+}
+function open1(mode, ip, code) {
+  var url = mode === 'wifi' ? 'ws://' + ip + ':8790/ws' : RELAY + code + '?rola=odbiornik';
+  try { ws = new WebSocket(url); } catch (e) { fail('Zly adres'); return; }
+  ws.binaryType = 'arraybuffer';
+  var my = ws;
+  ws.onopen = function () {
+    if (mode === 'wifi') ws.send(JSON.stringify({ t: 'hello', code: code }));
+    else ws.send(JSON.stringify({ t: 'key' }));
+    retry = 0;
+  };
+  ws.onmessage = function (e) {
+    if (typeof e.data === 'string') {
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.t === 'info') { info = m; swap = !!m.swap; $('msg').textContent = 'Polaczono, czekam na obraz...'; layout(); }
+      else if (m.t === 'err') { wantOpen = false; fail(m.m); }
+      else if (m.t === 'peer') { $('msg').style.display = ''; $('msg').textContent = m.on ? 'Polaczono, czekam na obraz...' : 'Pierwszy tablet rozlaczony. Czekam...'; }
+      return;
+    }
+    frame(e.data);
+  };
+  ws.onclose = function () {
+    if (ws !== my) return;
+    ws = null;
+    if (!wantOpen) return;
+    // zerwane polaczenie (np. WiFi) - probujemy wrocic sami
+    retry++;
+    $('msg').style.display = ''; $('msg').textContent = 'Polaczenie zerwane, lacze znowu... (' + retry + ')';
+    if (retry > 15) { wantOpen = false; fail('Nie moge sie polaczyc. Sprawdz, czy pierwszy tablet dalej udostepnia ekran.'); return; }
+    setTimeout(function () { if (wantOpen) open1(mode, ip, code); }, Math.min(5000, 600 * retry));
+  };
+}
+function fail(t) {
+  disconnect(false);
+  $('r-err').textContent = t;
+}
+function disconnect(byUser) {
+  wantOpen = false;
+  if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+  $('view').classList.remove('on'); hideBar();
+  if (byUser) $('r-err').textContent = '';
+}
+
+// klatka: [1][koniec][W][H][n] + n x ([x][y][w][h][dlugosc] + PNG)
+function frame(buf) {
+  var dv = new DataView(buf);
+  if (dv.getUint8(0) !== 1) return;
+  var last = dv.getUint8(1), W = dv.getUint16(2), H = dv.getUint16(4), n = dv.getUint16(6), o = 8;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; layout(); }
+  var jobs = [];
+  for (var i = 0; i < n; i++) {
+    var x = dv.getUint16(o), y = dv.getUint16(o + 2), len = dv.getUint32(o + 8);
+    o += 12;
+    jobs.push(decode(new Blob([new Uint8Array(buf, o, len)], { type: 'image/png' }), x, y));
+    o += len;
+  }
+  stats.bytes += buf.byteLength;
+  frameParts = frameParts.concat(jobs);
+  if (!last) return;
+  var all = frameParts; frameParts = [];
+  Promise.all(all).then(function (imgs) {
+    imgs.forEach(function (r) { if (r) { ctx.drawImage(r.b, r.x, r.y); if (r.b.close) r.b.close(); } });
+    $('msg').style.display = 'none';
+    if (ws && ws.readyState === 1) ws.send('{"t":"ack"}');
+    stats.n++;
+    var now = performance.now();
+    if (now - stats.t > 1000) {
+      stats.fps = Math.round(stats.n * 1000 / (now - stats.t)); stats.kb = Math.round(stats.bytes / 1.024 / (now - stats.t));
+      stats.n = 0; stats.bytes = 0; stats.t = now;
+      $('hud').textContent = stats.fps + ' kl/s · ' + stats.kb + ' KB/s';
+    }
+  });
+}
+function decode(blob, x, y) {
+  return createImageBitmap(blob).then(function (b) { return { b: b, x: x, y: y }; }, function () { return null; });
+}
+
+// ---------------------------------------------------------------- uklad: obrot / odwrocenie, dopasowanie do ekranu
+function layout() {
+  var W = cv.width || 1, H = cv.height || 1, side = rot % 2 === 1;
+  var dw = side ? H : W, dh = side ? W : H;
+  var s = Math.min(innerWidth / dw, innerHeight / dh);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cv.style.transform = 'translate(-50%,-50%) rotate(' + rot * 90 + 'deg) scale(' + s + ',' + (flip ? -s : s) + ')';
+}
+window.addEventListener('resize', layout);
+function setRot(d) { rot = (rot + d) % 4; saveForm(); layout(); }
+function toggleFlip() { flip = !flip; saveForm(); layout(); }
+function toggleSwap() { swap = !swap; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'swap', on: swap })); }
+
+// punkt na ekranie -> polozenie 0..1 na ekranie pierwszego tabletu
+function toRemote(px, py, clamp) {
+  var W = cv.width, H = cv.height, side = rot % 2 === 1;
+  var dw = side ? H : W, dh = side ? W : H;
+  var s = Math.min(innerWidth / dw, innerHeight / dh);
+  var u = (px - (innerWidth - dw * s) / 2) / (dw * s), v = (py - (innerHeight - dh * s) / 2) / (dh * s);
+  if (u < 0 || u > 1 || v < 0 || v > 1) {
+    if (!clamp) return null;
+    u = Math.min(1, Math.max(0, u)); v = Math.min(1, Math.max(0, v));
+  }
+  var x, y;
+  if (rot === 0) { x = u; y = v; }
+  else if (rot === 1) { x = v; y = 1 - u; }
+  else if (rot === 2) { x = 1 - u; y = 1 - v; }
+  else { x = 1 - v; y = u; }
+  if (flip) y = 1 - y;
+  return { x: x, y: y };
+}
+var view = $('view'), active = {};
+function sendTouch(e, kind, id, px, py) {
+  if (!ws || ws.readyState !== 1) return;
+  var p = toRemote(px, py, kind !== 'down');
+  if (!p) return;
+  ws.send(JSON.stringify({ t: 'touch', e: kind, id: id, x: +p.x.toFixed(4), y: +p.y.toFixed(4) }));
+}
+view.addEventListener('touchstart', function (e) {
+  if (e.target.closest('#bar') || e.target.id === 'grab') return;
+  e.preventDefault();
+  for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; active[t.identifier] = 1; sendTouch(e, 'down', t.identifier, t.clientX, t.clientY); }
+}, { passive: false });
+view.addEventListener('touchmove', function (e) {
+  if (e.target.closest('#bar')) return;
+  e.preventDefault();
+  for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; if (active[t.identifier]) sendTouch(e, 'move', t.identifier, t.clientX, t.clientY); }
+}, { passive: false });
+function touchEnd(e) {
+  for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; if (active[t.identifier]) { delete active[t.identifier]; sendTouch(e, 'up', t.identifier, t.clientX, t.clientY); } }
+}
+view.addEventListener('touchend', touchEnd);
+view.addEventListener('touchcancel', touchEnd);
+// mysz (do testow na komputerze)
+var mdown = false;
+view.addEventListener('mousedown', function (e) { if (e.target.closest('#bar') || e.target.id === 'grab') return; mdown = true; sendTouch(e, 'down', 'm', e.clientX, e.clientY); });
+view.addEventListener('mousemove', function (e) { if (mdown) sendTouch(e, 'move', 'm', e.clientX, e.clientY); });
+window.addEventListener('mouseup', function (e) { if (mdown) { mdown = false; sendTouch(e, 'up', 'm', e.clientX, e.clientY); } });
+
+// pasek narzedzi: kropka w prawym gornym rogu, sam sie chowa
+var barT = null;
+function showBar() { $('bar').classList.remove('hide'); clearTimeout(barT); barT = setTimeout(hideBar, 5000); }
+function hideBar() { $('bar').classList.add('hide'); }
+$('grab').addEventListener('click', showBar);
+$('grab').addEventListener('touchstart', function (e) { e.preventDefault(); showBar(); }, { passive: false });
+$('bar').addEventListener('click', showBar);
+</script>
+</body>
+</html>

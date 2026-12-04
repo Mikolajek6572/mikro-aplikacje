@@ -10,3 +10,8 @@ startax/kalkulator/licz.js
 !startax/wspolne/*
 !startax/youtube/icon.png
 !startax/youtube/startax-app.json
+startax/multiscreens/klucz.js
+startax/*/icon.ico
+__pycache__/
+!startax/multiscreens/icon.png
+!startax/multiscreens/startax-app.json

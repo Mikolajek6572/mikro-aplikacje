@@ -14,11 +14,12 @@ export const APPS = [
   { id: 'zadania', product: 'MikroZadania', name: 'Lista zadan', exe: 'mikro-zadania' }
 ];
 // tylko na tablet Startax (bez Electrona): gotowe pliki w startax/<id>
-const TABLET_ONLY = [{ id: 'youtube', product: 'MikroYouTube' }];
+const TABLET_ONLY = [{ id: 'youtube', product: 'MikroYouTube' }, { id: 'multiscreens', product: 'MikroMultiScrEEns' }];
 const only = process.argv.slice(2);
 fs.mkdirSync('dist', { recursive: true });
 for (const a of TABLET_ONLY.filter((x) => !only.length || only.includes(x.id))) {
-  execFileSync('tar', ['--owner=0', '--group=0', '-czf', `dist/${a.product}-${v}-startax.tar.gz`, '-C', path.join('startax', a.id), '.'], { stdio: 'inherit' });
+  // klucz.js robi serwer na tablecie, a icon.ico jest tylko dla Windows
+  execFileSync('tar', ['--owner=0', '--group=0', '--exclude=klucz.js', '--exclude=icon.ico', '--exclude=__pycache__', '-czf', `dist/${a.product}-${v}-startax.tar.gz`, '-C', path.join('startax', a.id), '.'], { stdio: 'inherit' });
 }
 
 for (const a of APPS.filter((x) => !only.length || only.includes(x.id))) {
