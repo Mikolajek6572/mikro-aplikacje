@@ -1,7 +1,7 @@
 {
   "name": "mikro-aplikacje",
   "productName": "MikroAplikacje",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MikroAplikacje - MikroStudios: Notatnik, Kalkulator, Stoper i minutnik, Lista zadan (Windows, Linux, Startax)",
   "main": "main.js",
   "author": "MikroStudios",
