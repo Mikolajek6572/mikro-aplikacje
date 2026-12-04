@@ -51,4 +51,22 @@ for (const a of APPS.filter((x) => !only.length || only.includes(x.id))) {
     `dist/build-${a.id}/linux-unpacked`, top, a.exe, 'dist'], { stdio: 'inherit' });
   fs.rmSync(`dist/build-${a.id}`, { recursive: true, force: true });
 }
+// tylko Windows (wlasny glowny proces i wirtualny monitor): MultiScrEEns - komputer jako nadajnik dla tabletu
+const WINDOWS_ONLY = [{ id: 'multiscreens', product: 'MikroMultiScrEEns' }];
+for (const a of WINDOWS_ONLY.filter((x) => !only.length || only.includes(x.id) || only.includes(x.id + '-win'))) {
+  console.log(`\n=== ${a.product} ${v} (Windows) ===`);
+  await build({
+    targets: Platform.WINDOWS.createTarget(['zip'], 1),
+    config: {
+      appId: `pl.mikrostudios.${a.id}`,
+      productName: a.product,
+      extraMetadata: { productName: a.product, mikroApp: a.id },
+      directories: { output: `dist/build-${a.id}`, buildResources: `apps/${a.id}` },
+      files: ['main.js', 'package.json', `apps/${a.id}/**`],
+      win: { icon: `apps/${a.id}/icon.ico`, artifactName: `${a.product}-\${version}-win.zip` }
+    }
+  });
+  fs.copyFileSync(`dist/build-${a.id}/${a.product}-${v}-win.zip`, `dist/${a.product}-${v}-win.zip`);
+  fs.rmSync(`dist/build-${a.id}`, { recursive: true, force: true });
+}
 console.log('\ngotowe:', fs.readdirSync('dist').filter((f) => f.includes(v)).join(', '));

@@ -114,6 +114,8 @@ def cover(app, title):
     d.text((tx, h * .4), title, fill=TEXT, font=ImageFont.truetype(FONT_B, size * 2 // 2 * 1), anchor='ls')
     d.text((tx, h * .52), 'MikroAplikacje', fill=MINT, font=ImageFont.truetype(FONT_B, 64), anchor='ls')
     plats = [('Startax', GREEN)] if app in TABLET else [('Windows', (90, 160, 255)), ('Linux', (255, 201, 60)), ('Startax', GREEN)]
+    if app == 'multiscreens':
+        plats = [('Windows', (90, 160, 255)), ('Startax', GREEN)]
     for i, (p, c) in enumerate(plats):
         f = ImageFont.truetype(FONT_B, 46)
         bw = d.textlength(p, font=f) + 60
